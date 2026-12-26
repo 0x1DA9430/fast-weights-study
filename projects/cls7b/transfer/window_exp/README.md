@@ -1,12 +1,12 @@
 # 可见历史示例数实验
-打开包根目录的 fw-window.md。研究对象为 Qwen2.5-7B-Instruct 在首尾相等任务上的 Fast Weights 监督适配。原版代码及基准来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 LICENSE。模型版本见 manifest.json，软件版本见 versions.txt，模型权重未打包。
+打开包根目录的 fw-window.md。研究对象为 Qwen2.5-7B-Instruct 在首尾相等任务上的 Fast Weights 监督适配。原版代码及基准来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。模型版本见 manifest.json，软件版本见 versions.txt，模型权重未打包。
 
 ## 离线复核
 在解压根目录进入 WSL，保留 LF，Python 3.12 与 NumPy 即可。运行脚本会用 JSON 重建所有 CSV 和 summary.json，检查案例、输入顺序和张量统计记录。
 ~~~bash
 sha256sum -c SHA256SUMS
 cd transfer/window_exp
-python analysis.py --final
+python explore.py --final
 python verify.py
 ~~~
 plan.md、cases.json、design.py、train.py 及其依赖的本地校验见 locked.sha256，无外部时间戳。数据生成器位于上一级 dataset.py。package.py 是本机的报告归档程序。使用 Matplotlib 复画时在本目录执行 python figure.py，字体默认为 msyh.ttc，可用环境变量 ZH_FONT 指定自己的中文字体路径。
@@ -31,7 +31,7 @@ cp *.py *.md locked.sha256 cases.json "$dst/transfer/window_exp/"
 cd "$dst/transfer/window_exp"
 pwd
 python train.py
-python analysis.py --final
+python explore.py --final
 python verify.py
 ~~~
 

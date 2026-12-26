@@ -29,4 +29,4 @@ source ~/.venv/bin/activate
 python replay.py "$HOME/ai/outputs/fw-repeat-$(date +%Y%m%d-%H%M%S)"
 ~~~
 
-本次实际推理分三个进程执行，分别运行 run.py、more.py、cross.py，三者直接运行时均写到 ~/ai/outputs/cls-transfer 并跳过已存在的同名文件。replay.py 为方便使用只加载一次模型。原始本机代码位于 ~/ai/projects/cls7b/transfer。环境版本见 environment.txt，模型版本见 manifest.json，Hybrid CLS-v2 源码及随附基准来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见根目录 LICENSE。
+本次实际推理分三个进程执行，分别运行 run.py、more.py、cross.py，三者直接运行时均写到 ~/ai/outputs/cls-transfer 并跳过已存在的同名文件。replay.py 为方便使用只加载一次模型。原始本机代码位于 ~/ai/projects/cls7b/transfer。环境版本见 environment.txt，模型版本见 manifest.json，Hybrid CLS-v2 源码及随附基准来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见上游 [LICENSE](../../../LICENSES/Hybrid-CLS-v2.txt)。

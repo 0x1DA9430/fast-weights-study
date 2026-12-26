@@ -15,6 +15,6 @@ scripts/ai-job logs cls7b-default
 ```
 
 - 模型权重来自 Qwen 在 ModelScope 的发布，按 Hugging Face 版本 a09a35458c702b33eeacc393d103063234e8bc28 的 SHA-256 核验。配置和分词器按该版本的 Git blob ID 核验。使用本地 safetensors、BF16、单卡 SDPA。未安装额外依赖。
-- 核心代码和基准取自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，仓库许可见 LICENSE。run7b.py 使用本地加载函数，经 Transformers 直接将权重载入单卡。默认按 256 token 分块。项目 GPU 基准原设定为 1024。基准会在检查未全部通过时返回退出码 1，具体看 JSON 的 gates。
+- 核心代码和基准取自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，仓库许可见 [LICENSE](../../LICENSES/Hybrid-CLS-v2.txt)。run7b.py 使用本地加载函数，经 Transformers 直接将权重载入单卡。默认按 256 token 分块。项目 GPU 基准原设定为 1024。基准会在检查未全部通过时返回退出码 1，具体看 JSON 的 gates。
 - 代码基准的召回统计取自压缩缓存的字面匹配。中文实验单独用贪心解码生成提货编号。4K、16K 用相同的三个编号，每次完整上下文均从头处理。128K 是分块压缩加查询，比短文多三条自然语言记录，不运行全量注意力对照。测试材料是重复文本和人为插入的信息，不能衡量一般长文理解。
 - 出现 escalation_requested 时仍只记录压缩回答，未回查原文。register_bytes 仅计压缩记忆。session_kv_bytes 单独计查询会话的 KV 缓存。cls_peak_GiB 取自 torch.cuda.max_memory_allocated，包含模型，不包含系统桌面和其他进程。预处理分别记录 prefill_s 与 materialize_s。

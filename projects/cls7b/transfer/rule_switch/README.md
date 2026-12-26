@@ -19,7 +19,7 @@ python audit_rules.py
 - group 列中 xxx 表示三位全等，xxy、xyx、xyy 表示仅前两位、首尾、末两位相等，xyz 表示三位全异。far 有 4、12、12、12、24 题。macro 的形态权重分别是 1/4、1/4、1/4、1/8、1/8。conflict 对 xxy、xyx 等权，agree 按 1/2、1/4、1/4 汇总 xxx、xyy、xyz。AA 把 xyy、xyz 等权。natural 直接按题平均。near 没有 xxx，因此不报告完整宏平均。
 - acc12 和 acc13 为 A/B 二选一准确率。both 是在两种规则下均正确的同题比例，change 是两次预测不同的比例，wrong_both 是两次都错。tie 记录平分率，同分选 A。top12、top13、top_both 是要求全词表首选词元恰好为正确标签时的结果。valid 表示首选属于 A 或 B。分数以百分数计。fixed12 和 flip12 是复用 R12 的二选一答案、或给 R13 所有问题一律翻转的模拟对照，无额外训练。blocks.csv 对每个种子每种条件列出 24 组有序互异数字，all_10 标示五种形态在两条规则下均正确，top_all_10 另要求全词表首选正确。组间复用了同一道题。
 - audit_rules.py 用单独逻辑检查词元评分、分组、数据隔离和对照均衡性。给 64 题按形态赋整数权重 12、4、4、2、1，总数 192。由整数和的频次分布重算双侧精确检验和 Holm 校正，校验主结果。原始预测存储 A/B 分数及全词表第一名，不包含完整词表或适配器文件。
-- 运行环境见 versions.txt。模型版本见 manifest.json。上游项目 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 LICENSE。这里更改了训练目标和样本组织。
+- 运行环境见 versions.txt。模型版本见 manifest.json。上游项目 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。这里更改了训练目标和样本组织。
 
 ## 在本机重新适配
 

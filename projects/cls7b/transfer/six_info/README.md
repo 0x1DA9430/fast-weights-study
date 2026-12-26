@@ -14,7 +14,7 @@ python verify.py
 - trials 为逐题评分记录，clusters 为按种子汇总，scores 为按条件汇总，fits 为训练统计，contrasts 包含配对比较。只有前五项计算双侧精确 p 并以 Holm 校正。switches 记录同一临时权重在正确与相反提示之间切换时的行为，patterns 与 pattern_summary 是补充诊断。accuracy、exact、auc、trueA、trueB 等采用百分数。both 为两次标签方向都对的题对数。centered 是用 16 道原题的平均 A/B 分差去偏后重评分，平分给半分。pattern_summary 中 support 是正确减反向提示的准确率，mapping 是同时对两个提示方向取平均后改用相反适配器导致的标签响应差，bare_gain 是匹配提示减无提示的准确率，差值均为百分点。
 - verify.py 根据独立评分逻辑检查全部均值，使用离散和分布重算主检验。绘制图片另需 Matplotlib 和中文字体，执行 python figure.py，默认使用 msyh.ttc，可用 ZH_FONT 指定其他中文字体。package.py 仅为本机归档程序。
 ## 本机另存训练结果
-需要本地 Qwen2.5-7B-Instruct 文件，模型路径为 ~/ai/models/Qwen2.5-7B-Instruct。模型权重未打包。模型版本见根目录 manifest.json，环境见 versions.txt。上游代码出处为 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 LICENSE。以下从解压后的 transfer/six_info 启动，使用单独目录以保留存档。训练脚本按种子、组别自动跳过已完成数据，不同软硬件条件可能导致数值差异。
+需要本地 Qwen2.5-7B-Instruct 文件，模型路径为 ~/ai/models/Qwen2.5-7B-Instruct。模型权重未打包。模型版本见根目录 manifest.json，环境见 versions.txt。上游代码出处为 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。以下从解压后的 transfer/six_info 启动，使用单独目录以保留存档。训练脚本按种子、组别自动跳过已完成数据，不同软硬件条件可能导致数值差异。
 ~~~bash
 source ~/ai/scripts/env.sh
 source ~/.venv/bin/activate

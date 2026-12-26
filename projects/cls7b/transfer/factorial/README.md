@@ -1,5 +1,5 @@
 # 复核和复跑
-压缩包根目录的 report.md 是结果报告。transfer/factorial 是本次实验。原始项目代码来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见根目录 LICENSE。模型版本见 manifest.json，模型文件单独存放在 ~/ai/models/Qwen2.5-7B-Instruct。软件版本见 versions.txt。
+压缩包根目录的 report.md 是结果报告。transfer/factorial 是本次实验。原始项目代码来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见上游 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。模型版本见 manifest.json，模型文件单独存放在 ~/ai/models/Qwen2.5-7B-Instruct。软件版本见 versions.txt。
 ## 从预测重新计算
 将压缩包解压到新目录，使用 WSL，Python 3.12 + NumPy 即可。以下命令从解压根目录执行，校验时请保留原始 LF 换行。
 ~~~bash

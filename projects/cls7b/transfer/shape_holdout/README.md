@@ -30,7 +30,7 @@ python shape_audit.py
 
 ## 在本机重新训练
 
-模型路径 ~/ai/models/Qwen2.5-7B-Instruct。环境与模型版本分别见 versions.txt 和 manifest.json。上游代码来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 LICENSE。本项目改用了带监督的独立样例适配，不等同于上游自监督设置。
+模型路径 ~/ai/models/Qwen2.5-7B-Instruct。环境与模型版本分别见 versions.txt 和 manifest.json。上游代码来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。本项目改用了带监督的独立样例适配，不等同于上游自监督设置。
 
 从解压后的 transfer/shape_holdout 执行，以下命令使用新的运行目录。硬件和软件差异可能导致数值变化。每完成一个种子会保存 JSON，重启训练可跳过完整的种子。
 

@@ -28,7 +28,7 @@ four_report.py 与 four_plot.py 是本次固定结果的报告和绘图脚本，
 
 ## 从副本重跑 GPU 实验
 
-本机模型位于 ~/ai/models/Qwen2.5-7B-Instruct，模型元数据见 manifest.json。上游代码见 [Hybrid CLS-v2](https://github.com/Symbolia-Assurance/hybrid-cls-v2) 和 LICENSE。采用监督式单题更新。环境和硬件差异可能改变分数。现有结果按种子断点续跑，因此以下示例在空目录放置脚本。无需重跑即可完整复核原结果。
+本机模型位于 ~/ai/models/Qwen2.5-7B-Instruct，模型元数据见 manifest.json。上游代码见 [Hybrid CLS-v2](https://github.com/Symbolia-Assurance/hybrid-cls-v2) 和 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。采用监督式单题更新。环境和硬件差异可能改变分数。现有结果按种子断点续跑，因此以下示例在空目录放置脚本。无需重跑即可完整复核原结果。
 
 从解压后的 transfer/four_final 开始执行。
 

@@ -32,7 +32,7 @@ python summary_figure.py
 
 ## 重新训练
 
-需本地 Qwen2.5-7B-Instruct 权重和支持 BF16 的 GPU。使用 ~/ai/models/Qwen2.5-7B-Instruct 下的本地模型。模型权重未随包分发。模型版本和环境见 manifest.json 与 versions.txt。上游来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见根目录 LICENSE。本轮自定义了监督适配和注意力掩码。以本机已有的 WSL 环境为例，从 transfer/matrix_exp 运行以下命令到新目录。保留原始结果。中断后在新目录重启 train.py 可跳过已完成的 JSON。不同 GPU 与软件版本可能产生数值差异。
+需本地 Qwen2.5-7B-Instruct 权重和支持 BF16 的 GPU。使用 ~/ai/models/Qwen2.5-7B-Instruct 下的本地模型。模型权重未随包分发。模型版本和环境见 manifest.json 与 versions.txt。上游来自 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见上游 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)。本轮自定义了监督适配和注意力掩码。以本机已有的 WSL 环境为例，从 transfer/matrix_exp 运行以下命令到新目录。保留原始结果。中断后在新目录重启 train.py 可跳过已完成的 JSON。不同 GPU 与软件版本可能产生数值差异。
 
 ~~~bash
 source ~/ai/scripts/env.sh

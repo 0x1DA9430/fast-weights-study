@@ -1,5 +1,5 @@
 # 更新频率与上下文消融
-解压后先打开 report.md。在解压根目录使用 WSL 和 Python 3.12，离线分析仅需 NumPy。保留源文件 LF 换行。原始项目为 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见根目录 LICENSE，模型版本见 manifest.json，软件环境见 versions.txt。
+解压后先打开 report.md。在解压根目录使用 WSL 和 Python 3.12，离线分析仅需 NumPy。保留源文件 LF 换行。原始项目为 https://github.com/Symbolia-Assurance/hybrid-cls-v2 ，许可见上游 [LICENSE](../../../../LICENSES/Hybrid-CLS-v2.txt)，模型版本见 manifest.json，软件环境见 versions.txt。
 ~~~bash
 sha256sum -c SHA256SUMS
 cd transfer/context_exp

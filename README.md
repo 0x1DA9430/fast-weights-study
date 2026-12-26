@@ -1,6 +1,6 @@
 # What do fast weights learn?
 
-Private archive of independent reproduction and follow-up experiments by **0x1DA9430** with OpenAI Codex. The study used one frozen Qwen2.5-7B-Instruct model and temporary low-rank updates. Symbolia created Hybrid CLS-v2 and its reference benchmark. The local 7B harness, synthetic tasks, supervised modifications, controls and interpretations are the work of this study. Symbolia and Qwen did not author these results.
+Research archive of independent reproduction and follow-up experiments by **0x1DA9430** with OpenAI Codex. The study used one frozen Qwen2.5-7B-Instruct model and temporary low-rank updates. Symbolia created Hybrid CLS-v2 and its reference benchmark. The local 7B harness, synthetic tasks, supervised modifications, controls and interpretations are the work of this study. Symbolia and Qwen did not author these results.
 
 ## Reading the evidence
 
@@ -19,7 +19,7 @@ python verify_archive.py
 python reproduce.py
 ~~~
 
-The first command checks the recorded file inventory, digests, original lock dependencies and readable data formats. The second runs the CPU scoring and audit scripts in a temporary copy, then compares CSVs with the saved results (numeric tolerance 1e-9). It requires no network, framework, upstream checkout or GPU. Benchmark timings and model predictions are recorded inputs. No model runs are part of these commands.
+The first command checks the recorded file inventory, digests, original lock dependencies and readable data formats. The second runs the CPU scoring and audit scripts in a temporary copy without the stored CSVs, checks that all 100 tables were regenerated, then compares them with the saved results (numeric tolerance 1e-9). It requires no network, framework, upstream checkout or GPU. Benchmark timings and model predictions are recorded inputs. No model runs are part of these commands.
 
 ### Post hoc first-token check
 
@@ -48,8 +48,8 @@ Paths in the first column are relative to `projects/cls7b` unless marked with a 
 
 Keep the raw JSON files with their cases and CSVs. Each stage defines its own seed groups, weighting and endpoint. Do not pool trials across stages. In the source comparison the inference unit is the seed. Only new combinations of training digits versus no examples was the planned primary comparison.
 
-## Provenance and scope
+## Rights, attribution and scope
 
-See [provenance](PROVENANCE.md), [BibTeX](references.bib) and [the upstream license](LICENSES/Hybrid-CLS-v2.txt). This archive is private. No blanket redistribution license is granted. The original license conditions including Section 2 apply to upstream-derived material, including covered benchmarks and datasets.
+See [provenance](PROVENANCE.md), [BibTeX](references.bib) and [the upstream license](LICENSES/Hybrid-CLS-v2.txt). This is a research archive. No blanket reuse license is granted for original contributions. Preserve the full Symbolia notice and MITNC-1.0 terms, including the restrictions in Section 2, for covered material and derivatives. These terms differ from the standard MIT license. No model weights or upstream implementation are included.
 
-Source for the historical runs is provided for inspection. Early scripts assume a disposable Linux workspace under ~/ai, local weights under models, and separately supplied upstream modules. Historical shell launchers depend on an external job runner. GPU runs may overwrite results and are outside the verification procedure. Legacy report templates describe intermediate results. Historical ZIP exporters are disabled to prevent bundling dependencies or logs. Only the two commands above are supported as standalone offline entry points.
+Source for the historical runs is provided for inspection. Early scripts assume a disposable Linux workspace under ~/ai, local weights under models, and separately supplied upstream modules. Historical shell launchers depend on an external job runner. GPU runs may overwrite results and are outside the verification procedure. Legacy report templates describe intermediate results. The scripts under historical/exporters are disabled. Other legacy packaging scripts, including finish.py and report/build.py, can collect additional files from a local workspace. Do not use them for redistribution. For this checkout, use the verification, reproduction and first-token commands above. Earlier stage notes refer to separate packages and may give different paths.

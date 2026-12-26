@@ -33,7 +33,7 @@ python extra.py --final
 
 主实验将同一上下文的 KV 预计算后按批复制，使用与项目相同的选中 token 和解包后适配器。此机 Transformers 路径保留原生 DynamicCache。为避免复制长缓存时显存不足，16K 完整原文每批 2 题，其余最多 8 题。profile 独立重新压缩并直接调用 engine.query。单题与批量的浮点计算顺序可能不同，详见 single.csv。实际查询未用回查结果替换任何预测。代码库的回查标志与是否真的读取了全文是两回事。
 
-项目来源为 [Hybrid CLS-v2](https://github.com/Symbolia-Assurance/hybrid-cls-v2)，许可见 LICENSE。研究脚本使用同一版本的源码副本，未改动上游源码文件。format_probe.py 最后一组仅在进程内关闭结构噪声掩码。具体假设、主实验和追加实验划分见 protocol.md。
+项目来源为 [Hybrid CLS-v2](https://github.com/Symbolia-Assurance/hybrid-cls-v2)，许可见 [LICENSE](../../LICENSES/Hybrid-CLS-v2.txt)。研究脚本使用同一版本的源码副本，未改动上游源码文件。format_probe.py 最后一组仅在进程内关闭结构噪声掩码。具体假设、主实验和追加实验划分见 protocol.md。
 
 ## 附加实验记录
 
