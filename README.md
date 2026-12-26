@@ -21,6 +21,10 @@ python reproduce.py
 
 The first command checks the recorded file inventory, digests, original lock dependencies and readable data formats. The second runs the CPU scoring and audit scripts in a temporary copy, then compares CSVs with the saved results (numeric tolerance 1e-9). It requires no network, framework, upstream checkout or GPU. Benchmark timings and model predictions are recorded inputs. No model runs are part of these commands.
 
+### Post hoc first-token check
+
+Run `python review/first_tokens.py` to check the two new-question banks C0 and C1. Across 640 individual predictions (10 seeds × 2 banks × 2 mappings × 16 queries), 323 had an incorrect first token. The exact decoded token `' ?'` accounted for 93 errors and `' ?\n'` for 225. The second token includes a newline in the same vocabulary entry. Together they account for 318 of 323 errors. The original `question` metric counts only the first form (93/640, 14.53125%). This descriptive breakdown uses saved predictions and leaves the original scores unchanged.
+
 ## Map of the archive
 
 Paths in the first column are relative to `projects/cls7b` unless marked with a leading slash for the repository root.

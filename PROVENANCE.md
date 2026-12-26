@@ -1,5 +1,9 @@
 # Provenance
 
+## Upstream technical report
+
+Symbolia Systems Research (December 2026). [*Hybrid CLS-v2: Constant-Memory O(1) Context Compression for Real-World Code and Language via Dual-Store Fast Weights, Structural Salience, and Fail-Closed Spill Boundaries*](https://github.com/Symbolia-Assurance/hybrid-cls-v2/blob/a04ce55df8183e02a0ca57994172657daa39e045/paper/PAPER.md). Implementation & Systems Technical Report. The report describes the original system. The software citation below identifies the implementation used for the local experiments.
+
 ## Upstream software
 
 Symbolia (2026). *Hybrid CLS-v2: O(1) Constant-Memory KV-Cache & Fast-Weight Prefill* [computer software]. [Repository](https://github.com/Symbolia-Assurance/hybrid-cls-v2), [matched revision a04ce55df8183e02a0ca57994172657daa39e045](https://github.com/Symbolia-Assurance/hybrid-cls-v2/tree/a04ce55df8183e02a0ca57994172657daa39e045). The project metadata identifies Symbolia as author. See the pinned [pyproject.toml](https://github.com/Symbolia-Assurance/hybrid-cls-v2/blob/a04ce55df8183e02a0ca57994172657daa39e045/pyproject.toml).
