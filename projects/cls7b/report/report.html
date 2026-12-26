@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A local study of retrieval, prompt dependence and rule transfer with Hybrid CLS-v2 and supervised adapters on Qwen2.5-7B-Instruct.">
+<title>What do fast weights learn? · Research notes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232448b4' d='M2 28V16L14 4v12zm15 0V16L29 4v12z'/%3E%3C/svg%3E">
+<style>{{css}}</style>
+</head>
+<body id="top">
+<a href="#abstract" class="skip">Skip to abstract</a>
+<header class="mast"><div class="edge"><a class="brand" href="#top"><svg aria-hidden="true" viewBox="0 0 34 28"><path d="M0 26V14L12 2v12zm10 0V14L22 2v12zm10 0V14L32 2v12z"/></svg>Research notes</a>
+<div class="tools"><time datetime="2026-12-26">26 December 2026</time>
+<details class="toc"><summary>Contents<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></summary>
+<nav aria-label="Sections">
+<a href="#abstract">Abstract</a>
+<a href="#system">01 &nbsp; Reproducing Hybrid CLS-v2</a>
+<a href="#retrieval">02 &nbsp; Finding the missing facts</a>
+<a href="#labels">03 &nbsp; Removing the examples</a>
+<a href="#updates">04 &nbsp; Changing the update</a>
+<a href="#context">05 &nbsp; How prompts change the answer</a>
+<a href="#rules">06 &nbsp; Switching the rule</a>
+<a href="#patterns">07 &nbsp; Holding out a pattern</a>
+<a href="#four">08 &nbsp; Ruling out a shortcut</a>
+<a href="#record">Methods &amp; data</a>
+</nav></details></div></div><div class="progress"></div></header>
+<main><article>
+<div class="opening" id="abstract">
+<h1>What do fast weights <em>learn?</em></h1>
+<p class="abstract"><strong>Abstract</strong> Can a model learn a rule from examples and still use it once they disappear? We reproduced Hybrid CLS-v2 on a single GPU and separated the text it retains from the temporary weight updates it learns. With those updates alone, Qwen2.5-7B-Instruct chose A on every trial in our first classification study. After direct supervision, it could apply two position rules to new digits. But when we withheld an entire <em>pattern</em> of digits, the share of inputs answered correctly under both rules fell from <b>81.4%</b> to <b>23.5%</b>. Even targeted counterexamples failed to produce consistent rule use.</p>
+</div>
+<figure class="hero">
+<div class="fighead"><h3>Both rules correct on new digits</h3><div class="legend"><span class="blue">Pattern seen</span><span class="rust">Pattern withheld</span></div></div>
+<div class="barplot" aria-label="Accuracy under both position rules, in percent"><div class="scale"><i>100%</i><i>75</i><i>50</i><i>25</i><i>0</i></div>{{hero}}</div>
+<figcaption><b>Fig. 1</b> Arcs link equal digits. The model compared the first digit with the second in one run and with the third in another. Both answers had to be correct. Each orange bar comes from a separate holdout experiment across the same 12 seeds. The five patterns carry equal weight.</figcaption>
+</figure>
+<section id="system">
+<h2><span>01</span>Two ways to keep a document</h2>
+<p>Suppose you ask for a six-digit pickup code buried in a warehouse log. A model might look at the original line, or it might answer from something it learned while reading. A correct answer alone cannot tell us which happened.</p>
+<p><a href="https://github.com/Symbolia-Assurance/hybrid-cls-v2" rel="noreferrer">Hybrid CLS-v2</a> gives us a way to separate the two. Its router scores the input for surprise, looks for explicit cues such as code predicates and identifiers, and filters likely noise. The system keeps selected spans as tokens. In parallel it uses the document to adjust small matrices attached to a frozen language model.</p>
+<figure class="flow">
+<div class="diagram" role="img" aria-label="Selected spans become a reusable KV cache. Weighted next-token training creates temporary low-rank weights. Both can influence the answer.">
+<div class="node"><svg viewBox="0 0 55 54" aria-hidden="true"><path d="M6 8h43M6 17h33M6 26h42M6 35h38M6 44h24"/><path class="hi" d="M6 17h20m-7 18h25"/></svg>Document</div>
+<div class="fork"></div>
+<div class="paths"><div><b>Selected text</b><span>Token IDs → attention cache</span></div><div><b>Fast weights</b><span>Training → temporary ΔW</span></div></div>
+<div class="fork rev"></div>
+<div class="node"><svg viewBox="0 0 55 54" aria-hidden="true"><path d="M8 8h39v29H25l-10 8v-8H8z"/><path class="hi" d="M15 18h25M15 26h13"/></svg>Answer</div>
+</div>
+<figcaption><b>Fig. 2</b> The frozen model receives the question and can use both paths. Removing the retained text and its attention cache isolates the effect of the temporary weights.</figcaption>
+</figure>
+<p>For a projection with weights <i>W</i>, the model temporarily uses <i>W + ΔW</i>. A pair of narrow matrices represents the change. The original method trains them to predict the next token in successive chunks, weighting some tokens more heavily. It packs the update for storage and builds a reusable attention cache from the selected text when a session starts. A separate check can flag a query for a return to the source.</p>
+<h3>What fit on one GPU</h3>
+<p>We ran the project’s GPU benchmark at 4,096 and 16,384 tokens on one RTX 3090 Ti with 24 GB of memory. We tested the benchmark’s 1,024-token chunks and the 256-token setting used in our follow-ups. The packed memory stayed at <strong>19.26 MiB</strong> in all four cells. Both runs passed five of six checks. Both missed the recall target.</p>
+<div class="tbl"><table><thead><tr><th>Chunk size</th><th>Median query</th><th>Logic edits</th><th>Buried IDs</th><th>Combined</th></tr></thead><tbody>
+<tr><th>1,024 tokens</th><td>43.0 ms</td><td>33.3%</td><td>100.0%</td><td>55.6%</td></tr>
+<tr><th>256 tokens</th><td>42.3 ms</td><td>16.7%</td><td>66.7%</td><td>33.3%</td></tr></tbody></table></div>
+<p class="note">Recall checks whether compressed text contains a literal marker. The benchmark requires at least 90% in each category. Query latency starts after session setup and excludes full answer generation.</p>
+<p>Our first generation test looked more encouraging. In repetitive Chinese text, the compressed model returned all three pickup codes at 4K and 16K, then all six at 128K. Every answer was still in the selected text. The system requested a fallback on every 16K and 128K query. We scored the compressed answers without reading the source again.</p>
+<details class="more"><summary>Timing, memory and the 128K run</summary>
+<div class="tbl"><table><thead><tr><th>Input</th><th>Full text</th><th>Hybrid</th><th>Compress</th><th>Build cache</th><th>Peak¹</th></tr></thead><tbody>
+<tr><th>4,096</th><td>3/3</td><td>3/3</td><td>4.68 s</td><td>0.32 s</td><td>16.14 GiB</td></tr>
+<tr><th>16,384</th><td>3/3</td><td>3/3</td><td>16.51 s</td><td>0.33 s</td><td>16.14 GiB</td></tr>
+<tr><th>131,072</th><td>Unrun</td><td>6/6</td><td>130.21 s</td><td>0.31 s</td><td>16.14 GiB</td></tr>
+</tbody></table></div>
+<p>¹ Peak PyTorch allocation in the compressed generation test includes the base model. The 128K run added three natural-language records to the three structured examples and used chunked compression only. It demonstrates feasibility on sparse material. We did not test dense 128K retrieval or general long-document understanding.</p>
+<p>The other benchmark checks covered register size, warm query latency, noise filtering, false positives on decoy symbols and fallback on overload. The code benchmark allocated up to 21.07 GiB with 1,024-token chunks and 16.25 GiB with 256-token chunks. A fixed-size packed record still takes longer to create as input grows.</p>
+</details>
+</section>
+<section id="retrieval">
+<h2><span>02</span>Where did the missing facts go?</h2>
+<p>Six facts in a long document gave the selector little competition. We fixed the length at 4K, increased the number of independent warehouse records and asked about every one. Each answer was a unique two-letter code that fit in a single token. We took the model’s first choice across the full vocabulary. We generated six documents per setting and used the same questions across memory conditions.</p>
+{{capacity}}
+<p class="note">We planned 8, 32 and 96 records first, then added 16 and 24 to locate the decline. Sixteen was the highest tested count above 90% accuracy. A fallback flag never replaced a prediction.</p>
+<p>With 96 records, the hybrid system missed 429 answers. In <strong>405 of those 429 errors</strong>, the selected text lacked the target value. When it retained the entire key–value statement, the model got all 135 such questions right. Was the storage budget itself too small?</p>
+<figure class="comparison"><div class="fighead"><h3>Correct answers out of 576</h3></div>
+{{evidence}}
+<figcaption><b>Fig. 3</b> At 96 records per document, a selector that knew the field names fit every relevant line into 1,056 tokens, below the 1,536-token limit. It had no access to the query. This is a diagnostic for a known template.</figcaption>
+</figure>
+<p>The budget could hold the evidence. The default selector often missed it. Removing the fast weights changed 242 first-token predictions, yet changed <em>zero</em> right-or-wrong decisions. That made exact recall a poor test of what the weights might learn about relationships.</p>
+<details class="more"><summary>Ten memory conditions and the cost of updating</summary>{{strategy}}
+<p>Doubling both caps raised accuracy by 18.6 percentage points, with a paired 95% document interval of 16.3 to 20.8. This also changed how much of the document tail survived. The template selector’s one-answer advantage over full text gives little reason to prefer it on accuracy.</p>
+<p>On the original single-query interface, one training step per chunk cost a median 4.27 seconds to compress each document, versus 1.41 seconds with zero steps. The respective scores were 147 and 146 out of 576. Zero steps still includes initialization. Single-query and batched runs agreed on all 576 correctness decisions with updates enabled, although 27 wrong tokens differed.</p>
+<p>The 19.26 MiB packed record excludes the live session. At this density we also measured 38.50 MiB of unpacked adapters and an average 69.44 MiB of attention cache. The local Transformers path used its native cache.</p>
+</details>
+<h3>A line break changed the result</h3>
+<p>With 32 records, the first four seeds scored 75/128 at 4K but 127/128 at 16K. Why did more background help? We moved line breaks while fixing the 16K token count, the text apart from newlines, and each target’s token position. Joining the text into one paragraph dropped the score to <strong>0/128</strong>. No query triggered fallback.</p>
+<p>A heuristic for minified code flagged lines at least 300 characters long with under 4% spaces or tabs. Long Chinese passages could meet that condition. With records on separate lines, the filter removed background. In one paragraph it removed the records too, before the system could flag their eviction.</p>
+<details class="more"><summary>Layout controls and a six-digit replication</summary>
+{{format}}
+<p>All counts are out of 128. Disabling the structural filter narrowed the gap between the original and merged layouts to four answers. Disabling it at 4K left the 8- and 16-record scores unchanged. From 24 records onward the structural mask was already empty. The earlier decline survived this check.</p>
+<p>In four new 4K documents we added an inventory number as a distractor for each pickup code, used three phrasings and required six digits followed by a stop. Full text scored 119/128, hybrid 63/128 and field-based selection 128/128. Of 65 hybrid errors, 62 lacked the requested value and 20 returned the inventory number. These groups overlap. All 128 queries raised a fallback flag.</p>
+</details>
+</section>
+<section id="labels">
+<h2><span>03</span>Take away the examples</h2>
+<p>We gave the model 48 labeled triples. The hidden rule in one task was simple. Do the first and third digits match? Each run used six training digits and reserved the remaining four for testing. The prompt specified the format but never named the rule. We scored whichever label, A or B, the model ranked higher. We also logged the top token across its entire vocabulary.</p>
+<figure class="worlds">
+<div class="two"><div><h4>Mapping 1</h4><code>1 4 1 → <b>B</b><br>1 4 2 → <b>A</b></code></div><div><h4>Mapping 2</h4><code>1 4 1 → <b>A</b><br>1 4 2 → <b>B</b></code></div></div>
+<div class="two query"><code>7 2 7 → <b>B</b></code><code>7 2 7 → <b>A</b></code></div>
+<figcaption><b>Fig. 4</b> An illustrative pair of runs. We flipped every training label, reset the adapter and kept the input order fixed. The bottom row shows the required answers after all examples and their cache are removed.</figcaption>
+</figure>
+<p>We also tested whether the first digit was greater than the third and whether a familiar first digit predicted a label when its distractors changed. We tested old questions, new combinations of familiar digits and the most distant split below. In the cue task only the distractors were new.</p>
+{{basecase}}
+<p>All 396 tokens of the demonstration prompt fit inside the hybrid system. When we removed that text and kept only the original updates, the model selected <strong>A on all 3,456 decisions</strong> across tasks and splits. Equality and order each scored 192/384 on new digits, with zero of 192 inputs correct under both label mappings.</p>
+<p>A frozen model, initialized adapters without training, and adapters trained on mismatched labels also scored 50%. The original method missed every planned success criterion. It even failed to answer training examples reliably, so this experiment could not isolate a failure of abstraction.</p>
+<details class="more"><summary>Scoring, label bias and controls</summary>
+<p>The main score compares the next-token scores for A and B, breaking ties in favor of A. Each of 12 seeds contributed 16 questions per split under each mapping. We required at least 60% on the new digits and significant gains over chance, initialization and mismatched labels. All six adjusted p-values were 1. The original weights had no A/B ties.</p>
+<p>Could the model rank cases correctly despite a preference for A? We ranked B-minus-A scores separately for each seed and mapping. The area under the ROC curve was 50.4% for equality and 50.8% for order. Moving the threshold to the mean score on 16 familiar questions gave 51.3% and 48.0%. These probes examine the output, leaving open what the hidden states contain.</p>
+<p>Full prompt and hybrid both use the examples. We verified that all rows survived selection. The hybrid column also uses the session machinery. A spot check against the original interface agreed on 70 of 72 A/B decisions. Both discrepancies were batched ties on order questions. We kept the original batch scoring.</p>
+</details>
+<h3>A different training signal</h3>
+<p>We tried two changes on six fresh seeds. First we let the original next-token objective run longer, reaching 14–16 updates. Then we trained the same low-rank modules directly on the A/B answer, with each question on its own. <strong>This second method is a supervised modification.</strong> All later high transfer scores concern that modification.</p>
+{{extra}}
+<p class="note">¹ Shuffled supervision flips half the labels in each true class. All adapted columns above were tested without examples. The full-prompt baseline receives the original 48 examples.</p>
+<p>Equality reached 92.2% with direct supervision. We trained on digits again and substituted letters at test time. Even when every triple contained exactly one repeated symbol, the model scored 93.8% on letters. Simply detecting a repetition could no longer solve the task.</p>
+<details class="more"><summary>Cross-symbol tests and a shortcut for numerical order</summary>{{cross}}
+<p>¹ The last column requires the correct label to rank first across the entire vocabulary after supervised training. The four conditions share six new seeds. On the last row, the supervised advantage over shuffled labels was 50.0 points [45.8, 54.2]. We excluded A and B from the input letters.</p>
+<p>A threshold fitted to the first digit alone scored 63.5% on the original order task, above the full prompt’s 62.0%. In the follow-up, the adapter beat the threshold 73.4% to 62.5%. Requiring all four decisions to be correct after swapping endpoints and flipping labels reversed the ranking, 22.9% to 25.0%. On eight pairs where only the last digit changed the answer, the adapter solved both mappings on one pair. Evidence for a consistent two-digit comparison was weak.</p>
+</details>
+<p>The promising equality result came with a problem. We had changed the loss, initialization, update limits, example layout and schedule together. Which of those changes mattered?</p>
+</section>
+<section id="updates">
+<h2><span>04</span>What changed the update?</h2>
+<h3>First test · The loss and the size limit</h3>
+<p>One hypothesis was that the original cap on each weight change prevented the model from learning. Another was that predicting every next token gave too little attention to the answers. We crossed the two objectives with the cap on or off, holding the learning-rate sequence fixed within each original two-step comparison.</p>
+{{factorial}}
+<p class="note">New-digit A/B accuracy. Eight paired seeds. The first two rows keep the original two-chunk schedule. The third is an exploratory repeat on independent questions. The cap limits the size of the effective weight change. Gradient clipping stayed on throughout.</p>
+<p>Neither switch rescued the two-step schedule. With individual questions and 16 updates, answer supervision added <strong>37.9 percentage points</strong> on average [34.6, 41.4]. Removing the cap changed accuracy by −1.6 points [−5.1, 1.6]. The best cell retained the cap, which activated about 315 times per fit across the 112 modules.</p>
+<p>That last row also changed the initialization and learning rate. It gave us a useful recipe, but comparing it with the first row could not tell us whether more frequent updates or hiding the preceding examples helped.</p>
+<h3>Second test · Update frequency and visibility</h3>
+<p>We kept answer supervision and gave every condition the same 192 target presentations across 16 forward and backward passes. The optimizer either updated every batch or accumulated eight batches before updating. A separate switch allowed each row to read previous rows in its batch, or blocked that path.</p>
+{{steps}}
+<p class="note">¹ Both mappings counts inputs answered correctly before and after label reversal, with no examples at test. “With 11” restores the same 11 labeled examples to the prompt without further training.</p>
+<p>More frequent updates added 31.5 points on average. Blocking other rows added 15.8. The effects reinforced each other. At 16 steps the isolated model scored <strong>99.6%</strong> alone. Restoring 11 examples dropped it to 83.2%, while the model trained with visible rows went from 75.0% to 99.2%.</p>
+<details class="more"><summary>What the two factorial designs controlled</summary>
+<p>The first comparison used 192 fits. In the two-step schedule, the original arm used the project’s prefill code. The other arms replayed its learning rates. Answer supervision changes both which positions incur loss and which tokens compete. None of the six planned effects passed Holm correction. Two preflight runs stopped before contributing scores. One counted the A/B tokens in the instructions as answers. We restricted that count to labels after the arrow. A second check found a bit-level mismatch between an instrumented run and a separate stock run. Its cause remains unresolved. The final reference arm called the original implementation directly.</p><p>The 16-step extension used ordinary next-token prediction or A/B loss on separate rows and a zero-initialized second low-rank factor.</p>
+<p>The second study used eight fresh seeds and 64 fits. Each batch held 12 rows with identical positions and lengths across conditions. With visibility on, a row saw 0–11 preceding examples. A mask check flipped the preceding labels and verified that the blocked targets’ scores stayed unchanged. The two-step optimizer saw 96 targets per update rather than 12, so gradient noise and opportunities for clipping also changed.</p>
+<p>The 95% intervals in points were [29.3, 33.4] for update frequency, [14.1, 17.2] for isolation and [15.6, 19.5] for their +17.6 interaction. All three adjusted p-values were 0.0234. In a later split by mapping, the 16-step visible model scored 55.5% versus 94.5% alone. With examples those scores were 100% and 98.4%.</p>
+</details>
+</section>
+<section id="context">
+<h2><span>05</span>What the prompt brings back</h2>
+<p>We initially suspected that examples might let the model solve a question in context and reduce its incentive to learn through the weights. There was another possibility. The weights might contain useful information that the model could access only with a familiar prompt.</p>
+<h3>Give each target exactly <i>k</i> examples</h3>
+<p>We fixed the sequence at 460 tokens and used an attention mask to expose exactly 0 through 11 labeled examples to each target. Targets could never see each other. We then tested each adapter without examples and with the same number restored. Eight seeds produced 192 fits.</p>
+<figure class="widefig">
+<div class="fighead"><h3>Accuracy on new digits</h3><div class="legend"><span class="blue">Weights only</span><span class="rust">Restore <i>k</i></span><span class="grey">Base + <i>k</i></span></div></div>
+{{sweep}}
+<div class="xlabel">Examples visible per target during training</div>
+<figcaption><b>Fig. 5</b> The steepest decline came with the first example. At 11, the same adapted model scored 57.8% alone and 99.6% with examples. The grey line gives the frozen model the same prompt.</figcaption>
+</figure>
+<p>With no prompt examples at test time, accuracy fell from 95.3% to 69.5% as training visibility went from zero to one. We had set four conditions for calling a sharp threshold. The proposed break between zero and one passed three. A smooth logarithmic curve predicted held-out seeds slightly better than the step model. We found a steep decline, but no established cutoff.</p>
+<details class="more"><summary>All twelve settings and the threshold test</summary>
+{{sweepTable}}
+<p>¹ AUC measures ranking by the B-minus-A score on a 0–100 scale. Giving 11 examples at test holds the prompt constant across adapters. The effect of moving from 0 to 11 during training was −37.5 points [−43.4, −30.9] when tested alone and +13.7 [10.2, 16.4] with 11 examples restored.</p>
+<p>The initial drop exceeded the planned 10 points. A two-level fit chose the same boundary in 98.4% of seed resamples. The largest residual change occurred there and passed the adjusted test (p = 0.0156). But leave-one-seed-out mean squared error was 82.91 for the step model versus 80.72 for the logarithmic fit. We had required at least a 10% improvement. A later model separating zero from a linear trend over 1–11 scored 68.98. That exploratory model cannot replace the planned criterion.</p>
+</details>
+<h3>Keep six rows. Change what they say.</h3>
+<p>If useful labels explained the entire drop, replacing the labels with question marks should have restored the isolated model’s performance. We tried six versions of the same training batch on ten fresh seeds. Every target still received its true answer. Only the extra rows changed.</p>
+{{hints}}
+<p class="note">Columns indicate the query prompt. “Matched” recreates the training format. “Correct” and “Reversed” show the same six questions with their labels aligned with or opposed to the learned mapping.</p>
+<p>With no examples at test, blocking the rows beat leaving six unanswered questions visible by 39.7 points [35.6, 43.1], adjusted p = 0.0098. Hiding the answers alone left accuracy at 55.3%. Then we put the six <em>unanswered</em> questions back. Accuracy returned to <strong>95.6%</strong>.</p>
+<p>The unanswered prompt was identical under both label mappings. It could not tell the model which mapping applied. The adapted weights must have contributed information that the bare question failed to elicit. A low score after removing context can therefore underestimate what an adapter carries.</p>
+<details class="more"><summary>How strongly did the model follow the supplied labels?</summary>
+<p>Training with correct examples led to a swing from 95.6% to 14.1% when we reversed the prompt labels. With independently randomized example labels the aggregate stayed at 78.1% in both cases. A separate control used a consistent but unrelated rule, the parity of the middle digit. Hiding all labels instead of showing all six correct ones changed the empty-prompt score by −1.2 points [−5.9, 2.8], adjusted p = 1. Showing one correct label beat hiding all six by 8.4 points, adjusted p = 0.0469.</p>
+<p>The fully blocked condition preserved physical input length. Opening the mask also changed accessible content, positions and gradient paths. The comparison cannot assign the entire effect to token count.</p>
+</details>
+<h3>The answer the model would actually give</h3>
+<p>There was a catch. In that six-question condition, the correct first token won just 39.7% of the time. On 191 of 320 trials the model preferred a question mark to either label.</p><p>We crossed six training lengths with six test lengths using unanswered examples throughout. We compared the two scoring methods on every prompt. That small change in measurement gave us two very different pictures.</p>
+<figure class="widefig matrices">
+<div class="two"><div><h4>Choose between A and B</h4>{{ab}}</div><div><h4>First token in the full vocabulary</h4>{{exact}}</div></div>
+<figcaption><b>Fig. 6</b> Accuracy in percent across 10 seeds. Rows give the number of unanswered examples during training. Columns give the number restored at test. Darker cells mean higher accuracy. Both panels use the same predictions.</figcaption>
+</figure>
+<p>Across the five training conditions with visible context, two unanswered examples brought A/B accuracy from 59.6% to 92.6%. With 11 examples it was 93.1%, yet the correct token came first only <strong>12.9%</strong> of the time. The model’s first choice was a question mark on 87.0% of trials.</p>
+<details class="more"><summary>Prompt length, placeholder copying and matched formats</summary>
+{{prompts}}
+<p>Each positive test length used two disjoint sets of examples, averaged equally. Across positive training lengths, a matching test length scored 96.2% against 90.6% for mismatches, a 5.7-point difference before rounding [5.1, 6.1]. All five planned contrasts passed at adjusted p = 0.0098.</p>
+<p>Six underscores in the example answer slots maintained 92.8% A/B accuracy, while six equal-length English sentences gave 51.6%. The model also copied the underscore 79.3% of the time. The advantage of structured questions over plain text persisted in the last eight seeds, reserved for follow-up checks after inspecting the first two. The examples carried task structure even when they carried no correct answers.</p>
+</details>
+<p>We had spent several experiments measuring how well an adapter could associate a familiar relationship with a fresh label. To find out whether it could change the relationship itself, we had to keep the labels fixed.</p>
+</section>
+<section id="rules">
+<h2><span>06</span>Same labels, different rules</h2>
+<p>Now B always meant equal and A always meant different. In one run the relevant positions were 1 and 2. In a separate run we reset the weights and compared positions 1 and 3. The model had to infer which comparison to make from the 48 training examples. Both runs used identical inputs in identical order, with half of the answers changed.</p>
+<p>Some questions demand a different answer when the rule changes. For <code>7 7 2</code>, the answer pair must be <strong>BA</strong>. For <code>7 2 7</code>, it must be <strong>AB</strong>. For <code>7 7 7</code>, both answers must stay B. A model that always reverses its first answer will fail on the agreement cases.</p>
+{{switch}}
+<p class="note">16 paired seeds. We tested all 64 triples over four unseen digits. The balanced score gives equal weight to AA, AB, BA and BB. Within AA the two possible patterns share its weight equally.</p>
+<p>With the examples removed, both answers were correct on <strong>79.7%</strong> of the balanced test set [73.5, 85.6], against 25.8% with shuffled labels. All six planned comparisons passed with adjusted p &lt; 0.001. The model could use examples to change its decisions on unfamiliar digits.</p>
+<details class="more"><summary>How consistent was that success?</summary>
+<p>The 48 training rows contained 42 distinct inputs. Each all-equal triple appeared twice. The shuffled control preserved label-pair counts and gave repeated inputs consistent labels. Under each true rule there were 24 A and 24 B targets. We reset the model between rules, so this measures independent adaptation rather than continual learning.</p>
+<p>On conflict questions, both answers were correct on 82.6% of training inputs, 77.1% of new combinations of familiar digits and 70.8% of unseen-digit inputs. Balanced full-vocabulary accuracy under both rules was 72.5%. We also constructed all five patterns from each ordered set of three distinct digits. Only 38.8% of those sets passed all ten decisions, versus 0% after shuffling. Sets share inputs.</p>
+</details>
+<p>There was still a shortcut. The triples <code>7 7 2</code> and <code>5 5 9</code> differ in every digit but share the pattern <code>xxy</code>. A model that assigned a pair of answers to each of five familiar patterns could pass the whole test.</p>
+</section>
+<section id="patterns">
+<h2><span>07</span>Remove an entire pattern</h2>
+<p>We trained on four of the five patterns and tested the missing one. We repeated this for each pattern, with 12 fresh seeds. The critical comparison was with a model trained on all five patterns and evaluated on the <em>same new digits</em>.</p>
+<p>The earlier result replicated. Under the previous answer-pair weighting, full training scored 79.9%, close to the earlier 79.7%. For this experiment we gave each pattern equal weight so that every omission counted equally. The full model scored 81.4%. The held-out patterns averaged 23.5%.</p>
+<figure class="folds"><div class="fighead"><h3>Both rules correct by test pattern (%)</h3></div>
+{{holdout}}
+<figcaption><b>Fig. 7</b> Each row omits one training pattern. Read across to compare the missing pattern, outlined on the diagonal, with the four that remained. Equal letters stand for equal digits. Different letters stand for different digits.</figcaption></figure>
+<p>The same adapters scored <strong>92.9% on the four patterns they had seen</strong>. On the two patterns requiring opposite answers across rules, holding out the tested pattern cut joint accuracy from 73.6% to 1.0%. Returning to familiar digits brought it to only 2.2%.</p>
+<p>The conspicuous exception is <code>xyz</code>. Both rules should answer A when all digits differ. The frozen model always chose A and scored 100% on that pattern. A high score there offers little evidence of rule learning.</p>
+<details class="more"><summary>Per-pattern baselines, uncertainty and weighting</summary>
+{{shapeTable}}
+<p>¹ “Other four” averages the four patterns available to that fold. The five scores in the held-out column come from different fits. For each omission we filled vacant rows with examples bearing the same target, preserving the labels at each step, 24 of each class, and the digit frequencies by position and class. The number of distinct inputs fell from 42 to 30 or 36. Repeated examples can therefore affect the result.</p>
+{{weightings}}
+<p>The drop with equal pattern weights was 57.9 points [49.9, 66.3], adjusted p = 0.0039. The difference between withheld and shuffled supervision was −2.5 points [−10.6, 5.4], adjusted p = 0.719. The comparison with shuffled labels on conflict cases alone favored shuffling by 20.5 points, adjusted p = 0.0469. Held-out adapters often chose AA on these cases.</p>
+<p>We ran 264 independent adaptations, including true and shuffled conditions. The fourth seed was restarted after a CUDA failure. Only complete runs entered the analysis. The first three seeds were retained.</p>
+</details>
+<p>One objection mattered. Remove <code>xxy</code> and the first two digits are equal only on <code>xxx</code> in the training set. “Compare the first two” and “require all three to match” now explain every label equally well. The model might simply lack the evidence needed to distinguish them.</p>
+</section>
+<section id="four">
+<h2><span>08</span>Six counterexamples</h2>
+<p>A fourth digit gave us room to separate competing explanations while keeping two genuinely new patterns for the test. We kept the same two rules. Neither uses the fourth digit.</p>
+<p>We listed every rule expressible as a Boolean function of at most two pairwise equality checks. Four positions give six comparisons and 15 patterns. After merging rules that agreed on all 15 patterns, we had <strong>124 distinct candidates</strong>. The model never saw this list.</p>
+<figure class="counter">
+<div class="twocase">
+<div><h4>Ambiguous training row</h4><code>4 8 3 <b>8</b></code><span>Target AA &nbsp;·&nbsp; Rival AA</span></div>
+<div><h4>Replacement row</h4><code>4 8 3 <b>4</b></code><span>Target AA &nbsp;·&nbsp; Rival <em>BB</em></span></div></div>
+<figcaption><b>Fig. 8</b> A real example from seed 12503. The rival adds “or the first and fourth digits match” to each rule. Changing the last digit exposes the rival while preserving both correct labels.</figcaption>
+</figure>
+<p>We kept 42 of the 48 rows identical. Both groups saw the same seven common patterns, with six examples each. In the other six we changed only the final digit. Before the change exactly two candidates fit each task. Afterward only the intended rule fit, <em>within this family</em>. We held back <code>aaba</code> and <code>abaa</code> in both conditions, then tested every instance over four new digits.</p>
+{{four}}
+<p>Counterexamples raised the main score by 8.9 points. Four seeds improved, three tied and one declined. The adjusted p-value was 0.375. The gap between familiar and new patterns in the disambiguated condition was only 1.3 points, adjusted p = 0.500. The model was already struggling on its own training questions.</p>
+<h3>How a model gains 50 points without looking at the digits</h3>
+<p>The biggest single improvement came from seed 12503. Before the change it answered AA on all 24 test items. Afterward it answered AB on all 24. Half required AB and half BA. This one switch from one constant prediction to another accounted for 12 of the 17 extra successes.</p>
+<figure class="lastfig">
+<div class="fighead"><h3>Swap the second and third digits</h3><div class="legend"><span class="blue">Both answers correct</span><span class="muted">Miss</span></div></div>
+{{pairs}}
+<figcaption><b>Fig. 9</b> Each pair of marks represents two inputs such as <code>7 7 2 7</code> and <code>7 2 7 7</code>. The required answers are BA and AB. Across 96 pairs in the counterexample condition, only one pair had four correct decisions. Two of those decisions were ties resolved as A.</figcaption>
+</figure>
+<p>We added this stricter check after seeing four seeds. Without the counterexamples, zero pairs passed. With them, requiring a strict win over the other label also left zero. The original tests above stayed unchanged.</p>
+<details class="more"><summary>Eight seeds, two planned contrasts and the swap check</summary>
+{{seeds}}
+<p>Differences use unrounded means. The pointwise bootstrap intervals were [0.5, 21.4] points for the counterexample gain and [−1.3, 4.2] for familiar minus held out. The paired sign-flip tests gave unadjusted p = 0.1875 and 0.500. The intervals and the tests use different methods. With only eight seeds and three zero differences we follow the planned Holm-adjusted tests. Neither establishes equivalence.</p>
+<p>Every held-out item was paired with two familiar patterns sharing its first three digits. Of 157 familiar successes, 148 remained correct when we changed only the irrelevant fourth digit. Yet the comparison of positions 1 and 3 scored just 50.5% on held-out items in both conditions. The comparison of positions 1 and 2 went from 71.4% to 66.7%. Joint accuracy can rise even when average single-rule accuracy falls.</p>
+<p>On a third missing pattern, <code>abba</code>, where both rules require A, the scores were 70.8% and 55.2%. This pattern was separate from the primary test. The rival predicts BB on every held-out conflict. The ambiguous group produced BB only 3 times out of 192, the disambiguated group never. This specific rival explains few errors. A frozen model scored 0% jointly with the generic prompt. Explicitly telling it the two rules in separate English prompts gave 15.6% by A/B choice and 0% by top token, an unreliable ceiling.</p>
+<p>Across the 96 disambiguated swaps, the 1–2 comparison correctly flipped on 32 pairs, the 1–3 comparison on just one. Both answers stayed fixed on 64 pairs. Switching the tie convention to B gives 3/96 complete pairs, versus 1/96 in the ambiguous group. For matched familiar patterns, neither training condition solved a complete pair out of 192 under the original convention.</p>
+</details>
+<div class="ending"><h3>Where the evidence leaves us</h3>
+<p>For exact facts, the most consequential decision was which text to keep. For a familiar relation, supervised fast weights could carry a new label mapping and sometimes needed a familiar prompt to express it. For a genuinely new pattern, we found little evidence that the model could apply the same comparison consistently.</p>
+<p>Our final examples identified a unique answer within a stated family of rules. The adapter still struggled on familiar patterns. That puts part of the difficulty earlier than transfer itself. We cannot separate limitations of the base model, optimization, the low-rank update and the way we read out an answer. The narrowest claim we trust is that <strong>this training recipe transferred much more reliably to new digits than to new structures.</strong></p></div>
+</section>
+<section id="record">
+<h2>Methods &amp; data</h2>
+<p>All measurements come from local experiments on 25–26 December 2026. The figures are drawn from the saved scores. The download includes the benchmark outputs, aggregate and seed-level tables, the final test design and a guide to the columns.</p>
+<div class="downloads"><a href="data:application/zip;base64,{{data}}" download="fast-weights-data.zip" id="data">Download data <small>ZIP</small> <span>↓</span></a><button type="button" id="print">Print report</button></div>
+<details class="more"><summary>Hardware, software and adaptation settings</summary>
+<p>One NVIDIA RTX 3090 Ti, 24 GB, Ubuntu 24.04 under WSL, PyTorch 2.14.1+cu126 and Transformers 5.27.1. Frozen <a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/tree/a09a35458c702b33eeacc393d103063234e8bc28" rel="noreferrer">Qwen2.5-7B-Instruct</a> in BF16 with scaled dot-product attention. The local reproduction used the <a href="https://github.com/Symbolia-Assurance/hybrid-cls-v2" rel="noreferrer">upstream Hybrid CLS-v2</a> benchmark with a local model loader. This is a 7B run on two benchmark lengths.</p>
+<p>We used a 32 MiB packed budget, up to 24 spans and 1,536 retained tokens, 256-token chunks with 32-token overlap unless specified, and one online update per eligible chunk in the original run. The original objective used weighted next-token prediction, adaptive step sizes and the project’s initializer. Each adapter operates on 112 query, key, value and output projections at rank 32. Storage used INT8 and inference used BF16.</p>
+<p>The later supervised recipe used a random first factor, a zero second factor, A/B cross-entropy, AdamW at 0.0006, weight decay 0.01, gradient clipping at 1.0 and a per-module Frobenius norm cap of 0.15, tightened to 0.1455 before packing. Exceptions are specified in the loss and update experiments. The usual schedule was four passes over 48 rows in batches of 12. The final position tests used independent rows and no example cache at query time.</p>
+</details>
+<details class="more"><summary>Study sequence, seeds and statistical units</summary>
+<div class="tbl"><table><thead><tr><th>Study</th><th>Seeds</th><th>Unit</th></tr></thead><tbody>
+<tr><th>Record density, 4K</th><td>101–106</td><td>Document</td></tr>
+<tr><th>Layout, 16K</th><td>101–104</td><td>Document</td></tr>
+<tr><th>Six-digit distractions</th><td>701–704</td><td>Document</td></tr>
+<tr><th>Original transfer</th><td>2201–2212</td><td>Task seed</td></tr>
+<tr><th>Extra steps and supervision</th><td>3201–3206</td><td>Task seed</td></tr>
+<tr><th>Cross-symbol transfer</th><td>4201–4206</td><td>Task seed</td></tr>
+<tr><th>Loss × cap</th><td>5201–5208</td><td>Task seed</td></tr>
+<tr><th>Steps × visibility</th><td>6201–6208</td><td>Task seed</td></tr>
+<tr><th>Visibility sweep</th><td>7201–7208</td><td>Task seed</td></tr>
+<tr><th>Six-row controls</th><td>8201–8210</td><td>Task seed</td></tr>
+<tr><th>Unanswered examples</th><td>9201–9210</td><td>Task seed</td></tr>
+<tr><th>Position rules</th><td>10301–10316</td><td>Task seed</td></tr>
+<tr><th>Five holdouts</th><td>11401–11412</td><td>Task seed</td></tr>
+<tr><th>Four digits</th><td>12501–12508</td><td>Task seed</td></tr>
+</tbody></table></div>
+<p>We resampled whole documents in retrieval and whole seeds in classification, keeping paired conditions together. Intervals are pointwise 95% bootstrap percentiles. We enumerated document resamples and used 20,000 draws for seed intervals. Planned classification contrasts used exact paired sign flips, one-sided in the original transfer study and two-sided in subsequent factorial and rule tests, with Holm correction within each family. The tests assume sign symmetry under the null. Differences use unrounded scores.</p>
+<p>Plans were recorded locally before the corresponding main runs. Later checks are identified separately. Many inputs recur across conditions and seeds. The 192 final held-out evaluations per arm contain 112 distinct strings. A new digit means unseen in a particular adaptation run. The base model’s pretraining could already contain the relevant concepts.</p>
+</details>
+<details class="more"><summary>What the data can and cannot establish</summary>
+<p>The retrieval tests use generated Chinese records and code probes. The transfer tests use short synthetic strings and a restricted answer set. These tasks measure observable performance under a particular prompt and budget. They cannot tell us whether the model learned equality from scratch, prove a specific hidden algorithm, or set a capacity limit for other models.</p>
+<p>The four-digit comparison was deliberately small, with 32 fits of 16 steps each. Its two training sets shared the first three digits of every item, labels, batch order, initialization and marginal digit frequencies. The replacement also changed correlations involving the fourth position. The candidate enumeration excludes more elaborate functions and lookup tables. Changing the number of digits also changed the training set. We cannot estimate the effect of an extra digit alone. We did not tune on the final scores.</p>
+</details>
+</section>
+</article></main>
+<footer><span>Research notes</span><a href="#top">Back to top ↑</a></footer>
+<script>{{js}}</script>
+</body></html>

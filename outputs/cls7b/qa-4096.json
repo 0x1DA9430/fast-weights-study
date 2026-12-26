@@ -1,0 +1,100 @@
+{
+  "model": "Qwen2.5-7B-Instruct",
+  "precision": "BF16",
+  "context_tokens": 4096,
+  "chunk_size": 256,
+  "register_bytes": 20192276,
+  "session_kv_bytes": 67436544,
+  "prefill_s": 4.683529350000072,
+  "materialize_s": 0.31667406899987327,
+  "full_peak_GiB": 15.00933837890625,
+  "cls_peak_GiB": 16.142845153808594,
+  "stats": {
+    "prefix_len": 4096.0,
+    "prefill_ms": 4682.4209450001035,
+    "prefill_flops": 200168671284960.0,
+    "prefill_flops_per_tok": 48869304512.92969,
+    "noise_shed_ratio": 0.0,
+    "regime1_frac": 0.825927734375,
+    "regime2_frac": 0.174072265625,
+    "regime3_frac": 0.0,
+    "retained_spans": 22.0,
+    "evicted_candidates": 0.0,
+    "hippocampus_valid_tokens": 1176.0,
+    "ttt_steps_run": 16.0,
+    "ttt_chunks_skipped_noise": 0.0,
+    "lora_rank": 32.0,
+    "lora_target_count": 112.0
+  },
+  "rows": [
+    {
+      "name": "青岚",
+      "symbol": "QINGLAN_PICKUP_CODE",
+      "expected": "718462",
+      "q": "\n问题：青岚仓库（QINGLAN_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "full": {
+        "answer": "718462",
+        "first_ms": 1399.71,
+        "total_ms": 1662.09,
+        "escalation_requested": false,
+        "used_session": false
+      },
+      "full_ok": true,
+      "compressed": {
+        "answer": "718462",
+        "first_ms": 54.03,
+        "total_ms": 363.94,
+        "escalation_requested": false,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "松柏",
+      "symbol": "SONGBAI_PICKUP_CODE",
+      "expected": "305879",
+      "q": "\n问题：松柏仓库（SONGBAI_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "full": {
+        "answer": "305879",
+        "first_ms": 860.86,
+        "total_ms": 1029.42,
+        "escalation_requested": false,
+        "used_session": false
+      },
+      "full_ok": true,
+      "compressed": {
+        "answer": "305879",
+        "first_ms": 53.73,
+        "total_ms": 355.94,
+        "escalation_requested": false,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "白鹭",
+      "symbol": "BAILU_PICKUP_CODE",
+      "expected": "624913",
+      "q": "\n问题：白鹭仓库（BAILU_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "full": {
+        "answer": "624913",
+        "first_ms": 856.62,
+        "total_ms": 1014.75,
+        "escalation_requested": false,
+        "used_session": false
+      },
+      "full_ok": true,
+      "compressed": {
+        "answer": "624913",
+        "first_ms": 40.19,
+        "total_ms": 335.71,
+        "escalation_requested": false,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "n": 8,
+  "endpoint": [
+    37.5,
+    30.859375,
+    43.359375
+  ],
+  "p_endpoint": 0.0078125,
+  "holm_endpoint": 0.015625,
+  "max_residual_at": 1,
+  "p_scan": 0.0078125,
+  "holm_scan": 0.015625,
+  "cut": 1,
+  "largest_drop_at": 1,
+  "stability": 0.9843,
+  "mse": {
+    "linear": 102.96813443175748,
+    "quadratic": 86.1491748802789,
+    "log": 80.72000331769209,
+    "step": 82.90589850997219
+  },
+  "best": "log",
+  "relative_mse": 1.0270799690589334,
+  "criteria": {
+    "drop": true,
+    "stable": true,
+    "cv": false,
+    "scan": true
+  },
+  "passed": false
+}

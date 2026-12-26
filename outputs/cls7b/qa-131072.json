@@ -1,0 +1,126 @@
+{
+  "model": "Qwen2.5-7B-Instruct",
+  "precision": "BF16",
+  "context_tokens": 131072,
+  "chunk_size": 256,
+  "register_bytes": 20192276,
+  "session_kv_bytes": 67665920,
+  "prefill_s": 130.21362812799998,
+  "materialize_s": 0.3148902770001314,
+  "cls_peak_GiB": 16.14379119873047,
+  "stats": {
+    "prefix_len": 131072.0,
+    "prefill_ms": 130200.95551600002,
+    "prefill_flops": 6409517421584032.0,
+    "prefill_flops_per_tok": 48900737164.184814,
+    "noise_shed_ratio": 0.0,
+    "regime1_frac": 0.851409912109375,
+    "regime2_frac": 0.148590087890625,
+    "regime3_frac": 0.0,
+    "retained_spans": 24.0,
+    "evicted_candidates": 72.0,
+    "hippocampus_valid_tokens": 1180.0,
+    "ttt_steps_run": 512.0,
+    "ttt_chunks_skipped_noise": 0.0,
+    "lora_rank": 32.0,
+    "lora_target_count": 112.0
+  },
+  "rows": [
+    {
+      "name": "青岚",
+      "symbol": "QINGLAN_PICKUP_CODE",
+      "kind": "structured",
+      "expected": "718462",
+      "q": "\n问题：青岚仓库（QINGLAN_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "718462",
+        "first_ms": 47.84,
+        "total_ms": 326.32,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "松柏",
+      "symbol": "SONGBAI_PICKUP_CODE",
+      "kind": "structured",
+      "expected": "305879",
+      "q": "\n问题：松柏仓库（SONGBAI_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "305879",
+        "first_ms": 41.02,
+        "total_ms": 320.61,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "白鹭",
+      "symbol": "BAILU_PICKUP_CODE",
+      "kind": "structured",
+      "expected": "624913",
+      "q": "\n问题：白鹭仓库（BAILU_PICKUP_CODE）的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "624913",
+        "first_ms": 44.36,
+        "total_ms": 306.39,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "金桂",
+      "symbol": "金桂",
+      "kind": "prose",
+      "expected": "971356",
+      "q": "\n问题：金桂仓库的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "971356",
+        "first_ms": 39.31,
+        "total_ms": 300.14,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "云岭",
+      "symbol": "云岭",
+      "kind": "prose",
+      "expected": "846207",
+      "q": "\n问题：云岭仓库的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "846207",
+        "first_ms": 42.39,
+        "total_ms": 304.89,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    },
+    {
+      "name": "紫藤",
+      "symbol": "紫藤",
+      "kind": "prose",
+      "expected": "453168",
+      "q": "\n问题：紫藤仓库的提货编号是什么？只输出六位数字。<|im_end|>\n<|im_start|>assistant\n",
+      "compressed": {
+        "answer": "453168",
+        "first_ms": 56.49,
+        "total_ms": 340.68,
+        "escalation_requested": true,
+        "used_session": true
+      },
+      "compressed_ok": true,
+      "retained": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+What do fast weights learn?
+Companion measurements for the offline research note, 25–26 December 2026.
+
+These are the local benchmark reports, score tables and selected per-seed data used by the article. They are not model weights or a training distribution. CSV files use UTF-8. SHA256SUMS.txt lists hashes of the included files. Benchmark metadata uses a model name in place of the local directory. All experiments use a single frozen Qwen2.5-7B-Instruct base. Upstream implementation https://github.com/Symbolia-Assurance/hybrid-cls-v2
+Model snapshot a09a35458c702b33eeacc393d103063234e8bc28
+
+Reading the tables
+A seed specifies training digits, examples, ordering and the paired conditions of one task. A question, a query under reversed labels or an intervention on the prompt is not an independent replicate. Most aggregate accuracies are in percent. Effects use percentage points. Check column labels for counts and proportions. For early classification runs both is a count of pairs correct under the two opposite A/B mappings. In the positional tasks it refers to the same input evaluated correctly under two different comparison rules. Reported p values with holm in the header are adjusted within each planned family. Intervals are pointwise.
+
+01-benchmark   Both chunk sizes and three Chinese retrieval probes. The file with no chunk suffix uses 256. QA rows contain outputs and fallback flags.
+02-retrieval   scores by length and record count. cls = hybrid, kept = selected tokens, fast = adapters alone, full = full text, tail = equal-length suffix, filter = field selector. spans and tokens double one cap each, both doubles both. linebreaks and density test the layout heuristic. holdout tests six-digit answers.
+03-transfer    Original classifier study. seen = repeated examples, near = new combinations, far = new digits or cue distractors. match tests equality and order tests greater-than. init is initialization only, random uses mismatched labels. extra and cross denote separate follow-ups. long allows up to eight steps per chunk.
+04-loss        A/B are sequence loss with/without cap, C/D are answer loss with/without cap. original uses two updates on a sequence. independent is the separate 16-update test.
+05-steps       A/B are two updates with/without attention across rows, C/D are sixteen with/without it. restored supplies eleven labeled examples.
+06-window      k labeled examples visible to each target. far removes them, matched gives k, full gives 11, frozen gives k to the base. exploratory analyses were added after inspecting early results.
+07-labels      A through F in article order. far has no examples, matched restores training format, good and bad provide six correct or reversed demonstrations. Targets always receive correct supervision.
+08-prompt      Counts of unlabeled training and test examples. ab compares two tokens. exact scores the top token. question and blank record copied placeholders. columns aggregates over training counts at or above train_min. extra uses only the last eight seeds.
+09-rule        R uses the hidden rules and S uses shuffled labels. 12 compares positions one and two, 13 compares one and three. macro balances four answer pairs. fixed12 reuses the first rule and flip12 negates it. blocks tests all ten decisions.
+10-holdout     full = all shapes, hold = the withheld shape in each fold, kept = remaining shapes, noise = shuffled control. equal gives each pattern the same weight. matrix distinguishes the omitted pattern from the evaluated one. R and S are true and shuffled supervision.
+11-four        W retains ambiguity, D includes counterexamples. novel is aaba and abaa on unseen digits, matched is aabc and abac. scores contains percentages and counts, by_seed contains counts. cases and rules give the full design and candidate truth tables. Pattern symbols are placeholders for distinct digits. 0=A and 1=B. questions contains per-query decisions. swap is a descriptive analysis added after four seeds. The two planned tests in tests.csv did not change.

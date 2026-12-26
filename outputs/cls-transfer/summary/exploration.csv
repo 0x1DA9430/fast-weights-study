@@ -1,0 +1,17 @@
+﻿dataset,task,split,x,y,n,diff,lo,hi,wins,ties,losses,one_sided
+main,match,far,cls,full,12,0.78125,-3.38542,5.46875,4,3,5,0.412109375
+extra,match,far,supervised,shuffled,6,36.45833,32.29167,41.14583,6,0,0,0.015625
+extra,match,far,supervised,long,6,42.1875,36.97917,47.39583,6,0,0,0.015625
+extra,match,far,long,fw,6,0.0,0.0,0.0,0,6,0,1.0
+main,order,far,cls,full,12,-4.94792,-9.89583,0.0,2,3,7,0.966796875
+extra,order,far,supervised,shuffled,6,20.83333,13.54167,28.64583,6,0,0,0.015625
+extra,order,far,supervised,long,6,23.95833,16.66667,33.85417,6,0,0,0.015625
+extra,order,far,long,fw,6,-0.52083,-3.125,1.5625,1,4,1,0.75
+main,cue,far,cls,full,12,1.5625,0.0,4.16667,2,10,0,0.25
+extra,cue,far,supervised,shuffled,6,51.5625,41.66667,60.41667,6,0,0,0.015625
+extra,cue,far,supervised,long,6,44.79167,42.1875,47.39583,6,0,0,0.015625
+extra,cue,far,long,fw,6,2.08333,-1.04167,5.72917,2,3,1,0.25
+cross,match,digits,supervised,shuffled,6,53.64583,51.5625,55.72917,6,0,0,0.015625
+cross,match,letters,supervised,shuffled,6,51.04167,48.95833,53.64583,6,0,0,0.015625
+cross,match,repeat_digits,supervised,shuffled,6,46.875,42.1875,51.04167,6,0,0,0.015625
+cross,match,repeat_letters,supervised,shuffled,6,50.0,45.83333,54.16667,6,0,0,0.015625

@@ -1,0 +1,7 @@
+﻿task,comparison,diff_pp,lo,hi,p,holm_p
+match,fw - chance,0.0,0.0,0.0,1.0,1
+match,fw - init,0.0,0.0,0.0,1.0,1
+match,fw - random,0.0,0.0,0.0,1.0,1
+order,fw - chance,0.0,0.0,0.0,1.0,1
+order,fw - init,0.0,0.0,0.0,1.0,1
+order,fw - random,0.0,0.0,0.0,1.0,1
